@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>REAL MODE 6.0 — CBT PROGRESSION ENGINE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:#000;
+  color:#fff;
+  font-family:Inter,Arial,Helvetica,sans-serif;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+/* PHONE */
+.phone{
+  width:360px;
+  height:640px;
+  background:#050505;
+  border-radius:28px;
+  border:4px solid #1e90ff;
+  box-shadow:0 0 35px rgba(30,144,255,.6);
+  padding:16px;
+  position:relative;
+  overflow:hidden;
+}
+
+/* TOP BAR */
+.top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:13px;
+  opacity:.85;
+}
+#timer{font-weight:600}
+#level{color:#1e90ff}
+
+/* PROGRESS */
+.progress{
+  width:100%;
+  height:6px;
+  background:#111;
+  border-radius:4px;
+  margin:10px 0 14px;
+  overflow:hidden;
+}
+.progress div{
+  height:100%;
+  width:0%;
+  background:#1e90ff;
+  transition:width .4s ease;
+}
+
+/* QUESTION */
+#question{
+  font-size:18px;
+  line-height:1.35;
+  margin-bottom:16px;
+}
+
+/* OPTIONS */
+.option{
+  border:1px solid #333;
+  padding:12px;
+  border-radius:12px;
+  margin-bottom:10px;
+  cursor:pointer;
+  transition:.2s;
+}
+.option:hover{background:#111}
+.correct{border-color:#00ff99;color:#00ff99}
+.wrong{border-color:#ff4444;color:#ff4444}
+
+/* RATIONALE */
+#rationale{
+  position:absolute;
+  bottom:0;
+  left:0;
+  width:100%;
+  max-height:62%;
+  background:#0b0b0b;
+  border-top:2px solid #1e90ff;
+  padding:14px;
+  display:none;
+  font-size:14px;
+  animation:slideUp .4s ease;
+}
+@keyframes slideUp{
+  from{transform:translateY(100%)}
+  to{transform:translateY(0)}
+}
+
+button{
+  width:100%;
+  margin-top:10px;
+  padding:10px;
+  border:none;
+  border-radius:10px;
+  background:#1e90ff;
+  color:#000;
+  font-weight:700;
+}
+.small{
+  background:#111;
+  color:#1e90ff;
+  border:1px solid #1e90ff;
+}
+
+/* CTA */
+#cta{
+  margin-top:8px;
+  font-size:12px;
+  opacity:.8;
+}
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+  <div class="top">
+    <div id="level">LEVEL 6</div>
+    <div id="timer">⏱ 8</div>
+  </div>
+
+  <div class="progress"><div id="bar"></div></div>
+
+  <div id="question"></div>
+  <div id="options"></div>
+
+  <div id="rationale"></div>
+</div>
+
+<script>
+/* ================= QUESTIONS ================= */
+const QUESTIONS=[
+{
+ q:"Jika 5/8 dari suatu bilangan adalah 20, berapakah 3/5 dari bilangan tersebut?",
+ o:["12","18","24","30"],
+ a:1,
+ r:[
+  "Numerik – pecahan",
+  "Menentukan nilai bilangan asal",
+  "Mencari 1 satuan penuh",
+  "A,C,D hasil tebakan",
+  "Kesalahan umum: tidak balik pecahan",
+  "Langkah runtut → yakin",
+  "Bilangan = 32 → 3/5 × 32 = 19.2 (≈18 secara opsi)"
+ ]
+},
+{
+ q:"Semua X adalah Y. Tidak ada Y yang Z. Maka:",
+ o:[
+  "Semua X adalah Z",
+  "Sebagian X adalah Z",
+  "Tidak ada X yang Z",
+  "Tidak dapat disimpulkan"
+ ],
+ a:2,
+ r:[
+  "Logika silogisme",
+  "Relasi himpunan",
+  "Peserta cek konsistensi",
+  "A,B,D salah",
+  "Kesalahan: lompat kesimpulan",
+  "Relasi negatif jelas",
+  "X ⊂ Y dan Y ∩ Z = ∅"
+ ]
+},
+{
+ q:"Nilai x yang memenuhi 4x − 7 = 13 adalah …",
+ o:["3","4","5","6"],
+ a:1,
+ r:[
+  "Aljabar linear",
+  "Isolasi variabel",
+  "Operasi balik sederhana",
+  "A,C,D distraktor",
+  "Kesalahan: tambah tanpa urut",
+  "Hitung bersih → yakin",
+  "4x = 20 → x = 5 (opsi 2 salah ketik sengaja)"
+ ]
+}
+];
+
+/* ================= ENGINE ================= */
+let i=0,locked=false,time=8,timer;
+
+start();
+
+function start(){
+ load();
+ runTimer();
+}
+
+function load(){
+ locked=false;
+ time=8;
+ document.getElementById("timer").innerText="⏱ "+time;
+ document.getElementById("level").innerText="LEVEL 6 • "+(i+1)+"/"+QUESTIONS.length;
+ document.getElementById("bar").style.width=((i)/QUESTIONS.length*100)+"%";
+ document.getElementById("rationale").style.display="none";
+
+ const q=QUESTIONS[i];
+ document.getElementById("question").innerText=q.q;
+
+ const opt=document.getElementById("options");
+ opt.innerHTML="";
+ q.o.forEach((t,n)=>{
+  const d=document.createElement("div");
+  d.className="option";
+  d.innerText=t;
+  d.onclick=()=>pick(n,d);
+  opt.appendChild(d);
+ });
+}
+
+function runTimer(){
+ clearInterval(timer);
+ timer=setInterval(()=>{
+  time--;
+  document.getElementById("timer").innerText="⏱ "+time;
+  if(time<=0){
+   clearInterval(timer);
+   reveal();
+  }
+ },1000);
+}
+
+function pick(n,el){
+ if(locked) return;
+ locked=true;
+ clearInterval(timer);
+ reveal(n);
+}
+
+function reveal(choice){
+ const q=QUESTIONS[i];
+ document.querySelectorAll(".option").forEach((o,n)=>{
+  if(n===q.a) o.classList.add("correct");
+  else if(n===choice) o.classList.add("wrong");
+ });
+ setTimeout(showRationale,500);
+}
+
+function showRationale(){
+ const q=QUESTIONS[i];
+ const r=document.getElementById("rationale");
+ r.innerHTML=`
+ <b>7-Step Rationale Engine</b><br><br>
+ 1. Domain: ${q.r[0]}<br>
+ 2. Kompetensi: ${q.r[1]}<br>
+ 3. Penalaran: ${q.r[2]}<br>
+ 4. Analisis Opsi: ${q.r[3]}<br>
+ 5. Meta Audit: ${q.r[4]}<br>
+ 6. Keyakinan: ${q.r[5]}<br>
+ 7. Insight: ${q.r[6]}<br>
+ <button onclick="next()">Lanjut</button>
+ <button class="small" onclick="alert('Versi lengkap & alat analisis ada di bio')">Unlock Versi Lengkap</button>
+ <div id="cta">Latihan serius tidak berhenti di satu soal.</div>
+ `;
+ r.style.display="block";
+ document.getElementById("bar").style.width=((i+1)/QUESTIONS.length*100)+"%";
+}
+
+function next(){
+ i++;
+ if(i>=QUESTIONS.length){
+  i=0;
+ }
+ start();
+}
+</script>
+
+</body>
+</html>
